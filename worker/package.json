@@ -1,0 +1,22 @@
+{
+    "name": "lsf-llm-worker",
+    "version": "1.0.0",
+    "private": true,
+    "license": "AGPL-3.0-or-later",
+    "type": "module",
+    "scripts": {
+        "dev": "cf dev",
+        "deploy": "cf deploy",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@cap.js/server": "^4.0.5"
+    },
+    "devDependencies": {
+        "@cloudflare/vite-plugin": "^2.0.0-rc.10",
+        "@cloudflare/workers-types": "^4.20260401.0",
+        "cf": "^1.0.0-rc.9",
+        "typescript": "~5.9.3",
+        "vite": "^8.4.2"
+    }
+}

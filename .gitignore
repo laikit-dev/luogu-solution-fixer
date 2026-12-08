@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.cloudflare/
+.vercel/
+.env
+.env.local
+.env.*.local
+.DS_Store
+*.tsbuildinfo
+
+worker/node_modules/
+worker/.cloudflare/
+worker/dist/
+worker/.dev.vars
