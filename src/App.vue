@@ -120,7 +120,7 @@ const themeOverrides = computed<GlobalThemeOverrides>(() => ({
     }
 }));
 
-const discrete = createDiscreteApi(['message'], {
+const discrete = createDiscreteApi(['message', 'dialog'], {
     configProviderProps: computed(() => ({
         theme: isDark.value ? darkTheme : null,
         themeOverrides: themeOverrides.value
@@ -511,6 +511,34 @@ function handleUndo() {
     discrete.message.info('已撤销上一次修改');
 }
 
+function handleResetBaseline() {
+    baselineDoc.value = doc.value;
+    undoStack.value = [];
+    discrete.message.success('已将当前正文设为 Diff 对比初版');
+}
+
+let baselineDialogOpen = false;
+
+function handleEditorFullPaste(pastedText: string) {
+    const normalized = pastedText.replace(/\r\n/g, '\n');
+    if (normalized === baselineDoc.value || baselineDialogOpen) return;
+    baselineDialogOpen = true;
+    discrete.dialog.info({
+        title: '替换 Diff 对比初版？',
+        content: '检测到你在编辑框粘贴了整篇新内容，是否将其设为 Diff 对比的基准初版？',
+        positiveText: '设为初版',
+        negativeText: '保持原初版',
+        onPositiveClick: () => {
+            baselineDoc.value = normalized;
+            undoStack.value = [];
+            discrete.message.success('已将粘贴内容设为 Diff 对比初版');
+        },
+        onAfterLeave: () => {
+            baselineDialogOpen = false;
+        }
+    });
+}
+
 function handleLoadSample() {
     baselineDoc.value = SAMPLE_LUOGU_SOLUTION.replace(/\r\n/g, '\n');
     doc.value = baselineDoc.value;
@@ -787,6 +815,7 @@ onBeforeUnmount(() => {
                         :active-issue-id="activeIssueId"
                         :is-dark="isDark"
                         @update:model-value="handleEditorInput"
+                        @full-paste="handleEditorFullPaste"
                         @select-issue="id => (activeIssueId = id)"
                         @apply-issue="handleApplyIssue"
                         @ignore-issue="handleIgnoreIssue"
@@ -811,7 +840,11 @@ onBeforeUnmount(() => {
                             />
                         </n-tab-pane>
                         <n-tab-pane name="diff" tab="Diff 对比">
-                            <DiffViewer :baseline="baselineDoc" :current="doc" />
+                            <DiffViewer
+                                :baseline="baselineDoc"
+                                :current="doc"
+                                @reset-baseline="handleResetBaseline"
+                            />
                         </n-tab-pane>
                         <n-tab-pane name="preview" tab="洛谷排版预览">
                             <MarkdownPreview :content="doc" />

@@ -30,6 +30,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     'update:modelValue': [value: string];
+    'full-paste': [value: string];
     'select-issue': [issueId: string | null];
     'apply-issue': [issueId: string];
     'ignore-issue': [issueId: string];
@@ -249,7 +250,23 @@ onMounted(() => {
             themeCompartment.of(buildEditorTheme(props.isDark)),
             EditorView.updateListener.of(update => {
                 if (update.docChanged && !syncingFromProp) {
-                    emit('update:modelValue', update.state.doc.toString());
+                    const nextText = update.state.doc.toString();
+                    emit('update:modelValue', nextText);
+                    const isPaste = update.transactions.some(tr => tr.isUserEvent('input.paste'));
+                    if (isPaste) {
+                        const prevLen = update.startState.doc.length;
+                        let replacedWholeDoc = prevLen === 0;
+                        if (!replacedWholeDoc) {
+                            update.changes.iterChanges((fromA, toA) => {
+                                if (fromA === 0 && toA === prevLen) {
+                                    replacedWholeDoc = true;
+                                }
+                            });
+                        }
+                        if (replacedWholeDoc && nextText.trim().length > 0) {
+                            emit('full-paste', nextText);
+                        }
+                    }
                 }
                 if (update.selectionSet && !syncingFromProp && !update.docChanged) {
                     const head = update.state.selection.main.head;

@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { diffLines } from 'diff';
-import { NEmpty } from 'naive-ui';
+import { NButton, NEmpty } from 'naive-ui';
 
 const props = defineProps<{
     baseline: string;
     current: string;
+}>();
+
+const emit = defineEmits<{
+    'reset-baseline': [];
 }>();
 
 interface DiffLineRow {
@@ -52,8 +56,13 @@ const stats = computed(() => {
         </div>
         <template v-else>
             <div class="diff-summary tabular-nums">
-                <span class="sum-add">+{{ stats.added }} 行新增/修改</span>
-                <span class="sum-del">-{{ stats.removed }} 行移除</span>
+                <div class="diff-stats">
+                    <span class="sum-add">+{{ stats.added }} 行新增/修改</span>
+                    <span class="sum-del">-{{ stats.removed }} 行移除</span>
+                </div>
+                <n-button size="tiny" quaternary @click="emit('reset-baseline')">
+                    将当前正文设为初版
+                </n-button>
             </div>
             <div class="diff-scroll">
                 <div
@@ -95,10 +104,17 @@ const stats = computed(() => {
 
 .diff-summary {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 12px;
     font-size: 12px;
     font-weight: 600;
     margin-bottom: 8px;
+}
+
+.diff-stats {
+    display: flex;
+    gap: 12px;
 }
 
 .sum-add {
