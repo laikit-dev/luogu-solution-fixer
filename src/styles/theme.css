@@ -147,6 +147,29 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+a {
+    color: var(--ui-link-color);
+    transition: color 0.2s;
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--ui-link-hover-color);
+}
+
+.md-body a {
+    color: var(--ui-link-color);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color var(--ui-motion-fast) var(--ui-motion-ease);
+}
+
+.md-body a:hover {
+    color: var(--ui-link-hover-color);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 .tabular-nums {
     font-variant-numeric: tabular-nums;
 }
