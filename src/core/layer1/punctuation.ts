@@ -114,6 +114,10 @@ export function runPunctuationRules(ast: ParsedMarkdown, config: RuleConfig): Fi
             // If paragraph ends with display math `$$` or code, skip appending period directly onto `$$`
             if (p.lastChildType === 'math' || trimmed.endsWith('$$')) continue;
 
+            // If paragraph is immediately followed by a display math block `$$...$$` (e.g. `由\n\n$$...$$`), skip
+            const restAfter = doc.slice(p.end);
+            if (/^(?:[ \t]*(?:>[ \t]*)?\r?\n)*[ \t]*(?:>[ \t]*)?\$\$/.test(restAfter)) continue;
+
             const lastChar = trimmed[trimmed.length - 1] ?? '';
             if (SENTENCE_END_PUNCT_RE.test(lastChar)) continue;
 

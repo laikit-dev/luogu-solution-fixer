@@ -96,4 +96,12 @@ describe('Layer 1 deterministic formatter', () => {
         expect(res.doc).toContain('1, 2, \\dots, n');
         expect(res.doc).toContain('$O(n \\log n)$');
     });
+
+    it('does not flag missing period when paragraph is followed by a display math block', () => {
+        const input = '由\n\n$$\na + b = c\n$$\n\n可得 $a = c - b$';
+        const issues = analyzeLayer1(input, DEFAULT_RULE_CONFIG);
+        const periodIssues = issues.filter(i => i.ruleId === 'l1-end-period');
+        expect(periodIssues).toHaveLength(1);
+        expect(periodIssues[0]?.original).toBe('$');
+    });
 });
