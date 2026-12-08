@@ -9,7 +9,6 @@ import {
     NForm,
     NFormItem,
     NInput,
-    NInputNumber,
     NRadioButton,
     NRadioGroup,
     NSlider,
@@ -82,17 +81,6 @@ async function handleTestConnection() {
                     <n-switch
                         :value="ruleConfig.autoEndPeriod"
                         @update:value="val => updateRule('autoEndPeriod', val)"
-                    />
-                </n-form-item>
-
-                <n-form-item label="长代码块折叠提醒阈值（行数）">
-                    <n-input-number
-                        :value="ruleConfig.longCodeThreshold"
-                        :min="20"
-                        :max="300"
-                        :step="10"
-                        style="width: 100%"
-                        @update:value="val => updateRule('longCodeThreshold', val ?? 60)"
                     />
                 </n-form-item>
 

@@ -33,7 +33,6 @@ export interface CodeBlockSpan {
     raw: string;
     lang: string | null;
     lineCount: number;
-    wrappedInDetails: boolean;
 }
 
 export interface ParagraphSpan {
@@ -144,9 +143,6 @@ export function parseMarkdownAst(doc: string): ParsedMarkdown {
             if (pos) {
                 rawProtected.push(pos);
                 const raw = doc.slice(pos.start, pos.end);
-                const before = doc.slice(Math.max(0, pos.start - 200), pos.start);
-                const openDetails = (before.match(/<details\b/gi) ?? []).length;
-                const closeDetails = (before.match(/<\/details>/gi) ?? []).length;
                 const codeNode = node as Node & { lang?: string | null; value?: string };
                 const bodyLines = (codeNode.value ?? '').split('\n').length;
                 codeBlocks.push({
@@ -154,8 +150,7 @@ export function parseMarkdownAst(doc: string): ParsedMarkdown {
                     end: pos.end,
                     raw,
                     lang: codeNode.lang ?? null,
-                    lineCount: bodyLines,
-                    wrappedInDetails: openDetails > closeDetails
+                    lineCount: bodyLines
                 });
             }
             return;

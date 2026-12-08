@@ -37,7 +37,6 @@ export interface FixIssue {
 export interface RuleConfig {
     leqStyle: 'le' | 'leqslant';
     autoEndPeriod: boolean;
-    longCodeThreshold: number;
 }
 
 export interface LlmConfig {
@@ -55,8 +54,7 @@ export const DEFAULT_PUBLIC_ENDPOINT =
 
 export const DEFAULT_RULE_CONFIG: RuleConfig = {
     leqStyle: 'le',
-    autoEndPeriod: true,
-    longCodeThreshold: 60
+    autoEndPeriod: true
 };
 
 export const DEFAULT_LLM_CONFIG: LlmConfig = {

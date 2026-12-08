@@ -16,7 +16,7 @@ export function analyzeLayer1(
     const combined = [
         ...runSpacingRules(ast),
         ...runPunctuationRules(ast, config),
-        ...runMarkdownRules(ast, config),
+        ...runMarkdownRules(ast),
         ...runLatexRules(ast, config)
     ];
 

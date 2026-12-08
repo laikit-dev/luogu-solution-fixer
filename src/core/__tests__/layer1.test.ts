@@ -39,11 +39,18 @@ describe('Layer 1 deterministic formatter', () => {
         expect(res.doc).toBe('当图连通时，我们计算最短路。');
     });
 
-    it('fixes heading spaces, list markers, and blank lines between list and code/heading', () => {
+    it('fixes heading spaces and blank lines between list and code/heading without altering valid * list markers', () => {
         const input = ['##题目分析', '* 第一步', '* 第二步', '##实现'].join('\n');
         const issues = analyzeLayer1(input, DEFAULT_RULE_CONFIG);
         const res = applyBatchIssues(input, issues, new Set(issues.map(i => i.id)));
-        expect(res.doc).toBe(['## 题目分析', '- 第一步', '- 第二步', '', '## 实现'].join('\n'));
+        expect(res.doc).toBe(['## 题目分析', '* 第一步', '* 第二步', '', '## 实现'].join('\n'));
+    });
+
+    it('does not flag long code blocks for <details> wrapping', () => {
+        const longCode = Array.from({ length: 80 }, (_, idx) => `int x${idx} = ${idx};`).join('\n');
+        const input = `代码实现：\n\n\`\`\`cpp\n${longCode}\n\`\`\`\n`;
+        const issues = analyzeLayer1(input, DEFAULT_RULE_CONFIG);
+        expect(issues.some(i => i.original.includes('```cpp'))).toBe(false);
     });
 
     it('normalizes LaTeX operators, % to \\bmod, <= to \\le, and strips non-math words', () => {

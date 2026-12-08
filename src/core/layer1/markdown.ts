@@ -1,21 +1,20 @@
-import type { FixIssue, RuleConfig } from '@/types/issue';
+import type { FixIssue } from '@/types/issue';
 import { isInsideRanges, type ParsedMarkdown } from '@/core/layer1/ast';
 
 /**
  * Layer 1 - Markdown structure rules:
  * 1. Missing space after `#` in headings
- * 2. List marker normalization (`* ` / `+ ` -> `- `)
- * 3. Missing blank line between list and heading/code, and around `$$` display math
+ * 2. Missing blank line between list and heading/code
+ * 3. Blank line around standalone `$$` display math blocks
  * 4. Excessive consecutive blank lines (3+ newlines -> 2 newlines)
- * 5. Long code block warning + one-click `<details>` folding
  */
-export function runMarkdownRules(ast: ParsedMarkdown, config: RuleConfig): FixIssue[] {
+export function runMarkdownRules(ast: ParsedMarkdown): FixIssue[] {
     const issues: FixIssue[] = [];
-    const { doc, protectedRanges, lists, headings, codeBlocks, mathNodes } = ast;
+    const { doc, protectedRanges, mathNodes } = ast;
     let seq = 0;
     const nextId = (ruleId: string) => `${ruleId}-${++seq}`;
 
-    // 1. Heading space & unordered list marker (`* ` / `+ ` -> `- `)
+    // 1. Heading space (`##题目分析` -> `## 题目分析`)
     const lines = doc.split('\n');
     let offset = 0;
     for (let idx = 0; idx < lines.length; idx++) {
@@ -26,7 +25,6 @@ export function runMarkdownRules(ast: ParsedMarkdown, config: RuleConfig): FixIs
 
         if (isInsideRanges(lineStart, protectedRanges)) continue;
 
-        // Heading without space: `##题目分析`
         const hm = /^(#{1,6})([^\s#\n])/.exec(line);
         if (hm && hm[1] && hm[2]) {
             const hashLen = hm[1].length;
@@ -42,28 +40,6 @@ export function runMarkdownRules(ast: ParsedMarkdown, config: RuleConfig): FixIs
                 end: lineStart + hashLen + 1,
                 original: `${hm[1]}${hm[2]}`,
                 replacement: `${hm[1]} ${hm[2]}`,
-                source: 'rule',
-                status: 'open'
-            });
-        }
-
-        // Unordered list marker `* ` or `+ ` -> `- `
-        const lm = /^([ \t]*)([*+])([ \t]+)/.exec(line);
-        if (lm && lm[1] !== undefined && lm[2]) {
-            const markerStart = lineStart + lm[1].length;
-            const markerEnd = markerStart + lm[2].length;
-            issues.push({
-                id: nextId('l1-list-marker'),
-                layer: 'L1',
-                category: 'markdown',
-                ruleId: 'l1-list-marker',
-                title: `无序列表建议统一使用「-」`,
-                reason: '建议统一使用 `-` 作为无序列表标记，保持全篇风格一致。',
-                severity: 'info',
-                start: markerStart,
-                end: markerEnd,
-                original: lm[2],
-                replacement: '-',
                 source: 'rule',
                 status: 'open'
             });
@@ -104,8 +80,6 @@ export function runMarkdownRules(ast: ParsedMarkdown, config: RuleConfig): FixIs
             });
         }
     }
-    void lists;
-    void headings;
 
     // 3. Display math `$$...$$` blank line around block
     for (const math of mathNodes) {
@@ -173,27 +147,6 @@ export function runMarkdownRules(ast: ParsedMarkdown, config: RuleConfig): FixIs
             source: 'rule',
             status: 'open'
         });
-    }
-
-    // 5. Long code block check
-    for (const block of codeBlocks) {
-        if (block.lineCount >= config.longCodeThreshold && !block.wrappedInDetails) {
-            issues.push({
-                id: nextId('l1-long-code-fold'),
-                layer: 'L1',
-                category: 'markdown',
-                ruleId: 'l1-long-code-fold',
-                title: `较长代码块（${block.lineCount} 行）建议使用折叠块`,
-                reason: '洛谷规范建议篇幅过长的代码使用 `<details>` 折叠块包裹，方便读者阅读题解正文。',
-                severity: 'warning',
-                start: block.start,
-                end: block.end,
-                original: block.raw,
-                replacement: `<details>\n<summary>代码</summary>\n\n${block.raw}\n\n</details>`,
-                source: 'rule',
-                status: 'open'
-            });
-        }
     }
 
     return issues;
