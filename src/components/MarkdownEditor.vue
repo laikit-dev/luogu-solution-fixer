@@ -37,6 +37,9 @@ const emit = defineEmits<{
 
 const hostRef = ref<HTMLElement | null>(null);
 const popoverVisible = ref(false);
+const popoverPlacement = ref<'top' | 'bottom'>('bottom');
+const dismissedIssueId = ref<string | null>(null);
+const dismissedRuleKey = ref<string | null>(null);
 let view: EditorView | null = null;
 let syncingFromProp = false;
 
@@ -115,7 +118,7 @@ function buildEditorTheme(dark: boolean) {
                 overflow: 'auto'
             },
             '.cm-content': {
-                padding: '14px 12px'
+                padding: '14px 12px 48px'
             },
             '.cm-gutters': {
                 backgroundColor: dark ? '#0f141b' : '#f8fafc',
@@ -176,17 +179,56 @@ function syncHighlights() {
     });
 }
 
+function getIssueRuleKey(issue: FixIssue): string {
+    if (!view) return `${issue.ruleId}:${issue.start}`;
+    const pos = Math.max(0, Math.min(issue.start, view.state.doc.length));
+    const lineNo = view.state.doc.lineAt(pos).number;
+    return `${issue.ruleId}:${lineNo}`;
+}
+
+function isIssueDismissed(issue: FixIssue): boolean {
+    return (
+        issue.id === dismissedIssueId.value ||
+        getIssueRuleKey(issue) === dismissedRuleKey.value
+    );
+}
+
+function clearDismissed() {
+    dismissedIssueId.value = null;
+    dismissedRuleKey.value = null;
+}
+
+function closePopover() {
+    popoverVisible.value = false;
+    if (activeIssue.value) {
+        dismissedIssueId.value = activeIssue.value.id;
+        dismissedRuleKey.value = getIssueRuleKey(activeIssue.value);
+    }
+}
+
+function updatePopoverPlacement(pos: number) {
+    if (!view || !hostRef.value) return;
+    const hostRect = hostRef.value.getBoundingClientRect();
+    if (hostRect.height <= 0) return;
+    const clampedPos = Math.max(0, Math.min(pos, view.state.doc.length));
+    const coords = view.coordsAtPos(clampedPos);
+    if (!coords) return;
+    popoverPlacement.value = coords.top - hostRect.top > hostRect.height * 0.45 ? 'top' : 'bottom';
+}
+
 function scrollToIssue(issue: FixIssue) {
     if (!view) return;
     const docLen = view.state.doc.length;
     const from = Math.max(0, Math.min(issue.start, docLen));
     const to = Math.max(from, Math.min(issue.end, docLen));
+    clearDismissed();
     view.dispatch({
         selection: { anchor: from, head: to },
         effects: EditorView.scrollIntoView(from, { y: 'center' })
     });
     view.focus();
     popoverVisible.value = true;
+    requestAnimationFrame(() => updatePopoverPlacement(from));
 }
 
 defineExpose({ scrollToIssue });
@@ -209,14 +251,21 @@ onMounted(() => {
                 if (update.docChanged && !syncingFromProp) {
                     emit('update:modelValue', update.state.doc.toString());
                 }
-                if (update.selectionSet && !syncingFromProp) {
+                if (update.selectionSet && !syncingFromProp && !update.docChanged) {
                     const head = update.state.selection.main.head;
                     const hit = findIssueAtPosition(head);
                     if (hit) {
                         emit('select-issue', hit.id);
-                        popoverVisible.value = true;
-                    } else if (update.transactions.some(tr => tr.isUserEvent('select.pointer'))) {
-                        popoverVisible.value = false;
+                        if (!isIssueDismissed(hit)) {
+                            clearDismissed();
+                            updatePopoverPlacement(head);
+                            popoverVisible.value = true;
+                        }
+                    } else {
+                        clearDismissed();
+                        if (update.transactions.some(tr => tr.isUserEvent('select.pointer'))) {
+                            popoverVisible.value = false;
+                        }
                     }
                 }
             })
@@ -290,7 +339,11 @@ function getMathPreviewTexts(issue: FixIssue): { orig: string; repl: string } | 
     <div class="editor-shell">
         <div ref="hostRef" class="editor-codemirror" />
 
-        <div v-if="popoverVisible && activeIssue" class="inline-popover">
+        <div
+            v-if="popoverVisible && activeIssue"
+            class="inline-popover"
+            :class="{ 'is-top': popoverPlacement === 'top' }"
+        >
             <div class="popover-head">
                 <div class="popover-tags">
                     <n-tag
@@ -314,7 +367,7 @@ function getMathPreviewTexts(issue: FixIssue): { orig: string; repl: string } | 
                     type="button"
                     class="popover-close"
                     aria-label="关闭浮窗"
-                    @click="popoverVisible = false"
+                    @click="closePopover"
                 >
                     <X :size="14" />
                 </button>
@@ -395,6 +448,11 @@ function getMathPreviewTexts(issue: FixIssue): { orig: string; repl: string } | 
     border: 1px solid var(--ui-control-border-color);
     box-shadow: var(--ui-elevated-shadow);
     z-index: 20;
+}
+
+.inline-popover.is-top {
+    top: 14px;
+    bottom: auto;
 }
 
 .popover-head {
