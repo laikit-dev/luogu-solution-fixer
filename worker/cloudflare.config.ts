@@ -19,8 +19,8 @@ export default defineConfig({
             ALLOWED_ORIGINS: bindings.text(
                 'https://lsf.luogu.me,http://localhost:5173,http://127.0.0.1:5173'
             ),
-            LLM_BASE_URL: bindings.text('https://api.openai.com/v1'),
-            LLM_MODEL: bindings.text('gpt-4o-mini'),
+            LLM_BASE_URL: bindings.text('https://www.hpd.dog/v1'),
+            LLM_MODEL: bindings.text('gpt-6.2-sol'),
             DAILY_IP_LIMIT: bindings.text('20'),
             DAILY_GLOBAL_LIMIT: bindings.text('500'),
             MAX_CHARS: bindings.text('18000'),
