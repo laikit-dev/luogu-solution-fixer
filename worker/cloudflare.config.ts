@@ -21,8 +21,8 @@ export default defineConfig({
             ),
             LLM_BASE_URL: bindings.text('https://www.hpd.dog/v1'),
             LLM_MODEL: bindings.text('gpt-6.2-sol'),
-            DAILY_IP_LIMIT: bindings.text('20'),
-            DAILY_GLOBAL_LIMIT: bindings.text('500'),
+            DAILY_IP_LIMIT: bindings.text('100'),
+            DAILY_GLOBAL_LIMIT: bindings.text('5000'),
             MAX_CHARS: bindings.text('18000'),
             MAX_FORMULAS: bindings.text('80')
         }

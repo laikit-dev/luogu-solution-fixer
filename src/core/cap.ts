@@ -85,7 +85,7 @@ export async function checkPublicServiceHealth(
         }
         return {
             ok: true,
-            message: `公共服务正常（模型：${data.model || '默认'}，Cap 验证已启用${quotaNote}）`
+            message: `公共服务正常（模型：${data.model || '默认'}${quotaNote}）`
         };
     } catch (err) {
         return {

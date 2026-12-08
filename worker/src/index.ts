@@ -220,8 +220,8 @@ async function getQuotaSnapshot(
     env: Env
 ): Promise<QuotaSnapshot> {
     const day = todayUtc();
-    const ipLimit = Math.max(1, Number(env.DAILY_IP_LIMIT || 20));
-    const globalLimit = Math.max(1, Number(env.DAILY_GLOBAL_LIMIT || 500));
+    const ipLimit = Math.max(1, Number(env.DAILY_IP_LIMIT || 100));
+    const globalLimit = Math.max(1, Number(env.DAILY_GLOBAL_LIMIT || 5000));
 
     const [ipCountRaw, globalCountRaw] = await Promise.all([
         kv.get(`rl:ip:${day}:${ip}`),
