@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
     NBadge,
     NButton,
@@ -9,7 +9,6 @@ import {
     createDiscreteApi,
     darkTheme,
     zhCN,
-    dateZhCN,
     type GlobalThemeOverrides
 } from 'naive-ui';
 import {
@@ -32,9 +31,9 @@ import CardTitle from '@/components/CardTitle.vue';
 import Card from '@/components/Card.vue';
 import MarkdownEditor from '@/components/MarkdownEditor.vue';
 import IssueReviewPanel from '@/components/IssueReviewPanel.vue';
-import DiffViewer from '@/components/DiffViewer.vue';
-import MarkdownPreview from '@/components/MarkdownPreview.vue';
-import SettingsDrawer from '@/components/SettingsDrawer.vue';
+const DiffViewer = defineAsyncComponent(() => import('@/components/DiffViewer.vue'));
+const MarkdownPreview = defineAsyncComponent(() => import('@/components/MarkdownPreview.vue'));
+const SettingsDrawer = defineAsyncComponent(() => import('@/components/SettingsDrawer.vue'));
 
 import {
     CATEGORY_META,
@@ -49,8 +48,7 @@ import {
 import { parseMarkdownAst } from '@/core/layer1/ast';
 import { analyzeLayer1 } from '@/core/layer1';
 import { runLayer2Dict } from '@/core/layer2/dict';
-import { runLayer2Llm } from '@/core/layer2/llm';
-import { checkLayer3Consistency, runLayer3Llm } from '@/core/layer3/llm';
+import { checkLayer3Consistency } from '@/core/layer3/consistency';
 import { fetchPublicQuota, type PublicQuota } from '@/core/cap';
 import { applyBatchIssues, applySingleIssue } from '@/core/patcher';
 import { SAMPLE_LUOGU_SOLUTION } from '@/data/sampleSolution';
@@ -211,7 +209,18 @@ const activeLayer = ref<'all' | IssueLayer>('all');
 const activeCategory = ref<'all' | IssueCategory>('all');
 const activeIssueId = ref<string | null>(null);
 const rightTab = ref<'review' | 'diff' | 'preview'>('review');
+const visitedTabs = ref({ diff: false, preview: false });
 const showSettings = ref(false);
+const settingsEverOpened = ref(false);
+
+watch(rightTab, tab => {
+    if (tab === 'diff') visitedTabs.value.diff = true;
+    else if (tab === 'preview') visitedTabs.value.preview = true;
+});
+
+watch(showSettings, opened => {
+    if (opened) settingsEverOpened.value = true;
+});
 
 const loadingL2 = ref(false);
 const loadingL3 = ref(false);
@@ -320,6 +329,7 @@ async function runLayer2(includeLlm = true) {
     loadingL2.value = true;
 
     try {
+        const { runLayer2Llm } = await import('@/core/layer2/llm');
         const llmIssues = await runLayer2Llm(
             doc.value,
             llmConfig.value,
@@ -368,6 +378,7 @@ async function runLayer3() {
     loadingL3.value = true;
 
     try {
+        const { runLayer3Llm } = await import('@/core/layer3/llm');
         const l3Issues = await runLayer3Llm(
             doc.value,
             llmConfig.value,
@@ -628,7 +639,6 @@ onBeforeUnmount(() => {
         :theme="isDark ? darkTheme : null"
         :theme-overrides="themeOverrides"
         :locale="zhCN"
-        :date-locale="dateZhCN"
     >
         <div class="page-shell">
             <input
@@ -841,19 +851,24 @@ onBeforeUnmount(() => {
                         </n-tab-pane>
                         <n-tab-pane name="diff" tab="Diff 对比">
                             <DiffViewer
+                                v-if="rightTab === 'diff' || visitedTabs.diff"
                                 :baseline="baselineDoc"
                                 :current="doc"
                                 @reset-baseline="handleResetBaseline"
                             />
                         </n-tab-pane>
                         <n-tab-pane name="preview" tab="洛谷排版预览">
-                            <MarkdownPreview :content="doc" />
+                            <MarkdownPreview
+                                v-if="rightTab === 'preview' || visitedTabs.preview"
+                                :content="doc"
+                            />
                         </n-tab-pane>
                     </n-tabs>
                 </Card>
             </div>
 
             <SettingsDrawer
+                v-if="showSettings || settingsEverOpened"
                 v-model:show="showSettings"
                 v-model:rule-config="ruleConfig"
                 v-model:llm-config="llmConfig"

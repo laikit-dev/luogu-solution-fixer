@@ -1,7 +1,4 @@
-import {
-    renderMarkdown as renderMarkdownSyncOrNode,
-    type RenderMarkdownOptions
-} from '@luogu-saver-next/markdown-renderer';
+import type { RenderMarkdownOptions } from '@luogu-saver-next/markdown-renderer';
 import type { MarkdownWorkerRequest, MarkdownWorkerResponse } from '@/workers/markdown.types';
 
 type PendingRender = {
@@ -227,7 +224,8 @@ export async function renderMarkdownPreview(
     }
 
     if (typeof window === 'undefined' || typeof Worker === 'undefined') {
-        return renderMarkdownSyncOrNode(markdown, options);
+        const { renderMarkdown } = await import('@luogu-saver-next/markdown-renderer');
+        return renderMarkdown(markdown, options);
     }
 
     const cacheKey = makeCacheKey(markdown, options);
