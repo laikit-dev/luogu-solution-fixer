@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
     NAlert,
     NButton,
@@ -32,6 +32,45 @@ const emit = defineEmits<{
 
 const testing = ref(false);
 const testResult = ref<{ ok: boolean; message: string } | null>(null);
+const drawerShow = ref(false);
+let mounted = false;
+let openRafId: number | null = null;
+
+onMounted(() => {
+    mounted = true;
+    if (props.show) {
+        openRafId = window.requestAnimationFrame(() => {
+            openRafId = null;
+            if (props.show) {
+                drawerShow.value = true;
+            }
+        });
+    }
+});
+
+onBeforeUnmount(() => {
+    if (openRafId !== null) {
+        window.cancelAnimationFrame(openRafId);
+        openRafId = null;
+    }
+});
+
+watch(
+    () => props.show,
+    val => {
+        if (!mounted) return;
+        if (openRafId !== null) {
+            window.cancelAnimationFrame(openRafId);
+            openRafId = null;
+        }
+        drawerShow.value = val;
+    }
+);
+
+function handleDrawerUpdateShow(val: boolean) {
+    drawerShow.value = val;
+    emit('update:show', val);
+}
 
 function updateRule<K extends keyof RuleConfig>(key: K, val: RuleConfig[K]) {
     emit('update:ruleConfig', { ...props.ruleConfig, [key]: val });
@@ -59,7 +98,7 @@ async function handleTestConnection() {
 </script>
 
 <template>
-    <n-drawer :show="show" :width="420" placement="right" @update:show="emit('update:show', $event)">
+    <n-drawer :show="drawerShow" :width="420" placement="right" @update:show="handleDrawerUpdateShow">
         <n-drawer-content title="规则与模型设置" closable>
             <n-form label-placement="top" size="small">
                 <div class="section-heading">Layer 1 规则偏好</div>
