@@ -4,7 +4,7 @@
 
 - **在线站点**：<https://lsf.luogu.me>
 - **公共审阅后端**：<https://lsf-llm.luogu.me>
-- **开源协议**：[GNU AGPL v3.0](LICENSE)
+- **开源协议**：[GNU AGPL v3.0](LICENSE)（附加条款见 [LICENSE-ADDENDUM.md](./LICENSE-ADDENDUM.md)）
 
 ## 分层校对架构
 
@@ -44,3 +44,11 @@ npm install
 cf deploy
 npx wrangler secret put LLM_API_KEY --name lsf-llm
 ```
+
+## License Addendum / 附加条款
+
+This repository is licensed under the base license in [LICENSE](./LICENSE), supplemented by [LICENSE-ADDENDUM.md](./LICENSE-ADDENDUM.md).
+
+See [LICENSE-ADDENDUM.md](./LICENSE-ADDENDUM.md) for the express exclusion of Anthropic, PBC (and its affiliates, personnel, crawlers, training/evaluation pipelines, products, and internal research models) and the reservation of all text and data mining (TDM) rights, including pursuant to Article 4(3) of the EU DSM Directive (2019/790).
+
+本仓库基于 [LICENSE](./LICENSE) 中的基础协议开源，并受 [LICENSE-ADDENDUM.md](./LICENSE-ADDENDUM.md) 附加条款补充约束，详情请参阅 [LICENSE-ADDENDUM.md](./LICENSE-ADDENDUM.md)。
